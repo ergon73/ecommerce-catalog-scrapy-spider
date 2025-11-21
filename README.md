@@ -1,7 +1,7 @@
 # Scrapy Spider для парсинга каталога освещения с divan.ru
 
 Учебный проект по курсу "Python с нуля с помощью ChatGPT 2.0".  
-Урок: PS05. Введение в Scrapy. Web Scraping.
+Проект стартовал как задание **PS05. Введение в Scrapy. Web Scraping**, а эта версия — обновление для урока **PS06. Работа с данными и сохранение результатов**, где показывается экспорт собранных данных в CSV и другие форматы.
 
 ## Описание
 
@@ -49,7 +49,7 @@ Scrapy spider для сбора информации об источниках �
    pip install -r requirements.txt
    ```
 
-## Запуск
+## Использование
 
 ### Сохранение в JSON
 ```bash
@@ -61,9 +61,157 @@ scrapy crawl light_spider -O lighting.json
 scrapy crawl light_spider -O lighting.csv
 ```
 
+### Сохранение в разных форматах
+```bash
+# CSV (для Excel и анализа)
+scrapy crawl light_spider -O lighting.csv
+
+# JSON (для API и приложений)
+scrapy crawl light_spider -O lighting.json
+
+# JSON Lines (для больших данных)
+scrapy crawl light_spider -O lighting.jsonl
+```
+
 ### Результат
 
 После выполнения команды создастся файл с данными о товарах. При последнем запуске было собрано **49 товаров** с первой страницы каталога.
+
+## Пример результата CSV
+
+После запуска spider с флагом `-O lighting.csv` создаётся файл:
+
+```csv
+name,price,url
+"Торшер Ральф Beige","13 990","https://www.divan.ru/product/torsher-ralf-beige"
+"Люстра потолочная Arte Lamp Fiorato","8 490","https://www.divan.ru/product/lustra-potolochnaya-arte-lamp"
+"Светильник настенный Favourite Lacrima","12 990","https://www.divan.ru/product/svetilnik-nastennyy-favourite"
+"Бра Odeon Light Venga","4 590","https://www.divan.ru/product/bra-odeon-light"
+"Настольная лампа Maytoni Torre","6 990","https://www.divan.ru/product/nastolnaya-lampa-maytoni"
+```
+
+Файл содержит три колонки:
+- **name** — полное название источника освещения
+- **price** — цена в рублях (только число)
+- **url** — прямая ссылка на карточку товара
+
+При последнем запуске собрано **49 товаров** с первой страницы каталога.
+
+## Форматы экспорта
+
+Scrapy поддерживает несколько форматов из коробки. Достаточно изменить расширение файла в команде.
+
+### Сравнение форматов
+
+| Формат | Команда | Применение | Размер |
+|--------|---------|------------|--------|
+| **CSV** | `scrapy crawl light_spider -O lighting.csv` | Таблицы, Excel, анализ данных | Малый |
+| **JSON** | `scrapy crawl light_spider -O lighting.json` | API, вложенные структуры | Средний |
+| **JSON Lines** | `scrapy crawl light_spider -O lighting.jsonl` | Большие данные, потоковая обработка | Средний |
+| **XML** | `scrapy crawl light_spider -O lighting.xml` | Легаси системы | Большой |
+
+### Флаги экспорта
+
+- `-O` (uppercase) — **overwrite** (перезаписать файл при каждом запуске)
+- `-o` (lowercase) — **append** (дописать данные в конец файла)
+
+Для обновления данных используй `-O`.
+
+### Когда использовать CSV
+
+✅ **Используй CSV когда:**
+- Нужно открыть данные в Excel или Google Sheets
+- Данные имеют плоскую структуру (таблица)
+- Важен малый размер файла
+- Нужен импорт в БД или pandas
+
+❌ **Не используй CSV когда:**
+- Данные имеют вложенную структуру (массивы, объекты)
+- Нужна строгая типизация данных
+- Используются специальные символы в данных (запятые, переносы строк)
+
+## О формате CSV
+
+**CSV** (Comma-Separated Values) — текстовый формат для хранения табличных данных.
+
+### Структура
+
+CSV файл состоит из строк, где значения разделены запятыми:
+- Первая строка — **заголовки** столбцов
+- Остальные строки — **данные**
+
+Пример:
+```csv
+name,price,url
+"Диван угловой","45990","https://..."
+"Кресло","12990","https://..."
+```
+
+### Преимущества CSV
+
+- ✅ **Простота**: человекочитаемый формат
+- ✅ **Совместимость**: открывается в любом редакторе и Excel
+- ✅ **Размер**: малый размер файла (меньше чем JSON/XML)
+- ✅ **Универсальность**: поддерживается всеми языками программирования
+- ✅ **Анализ**: легко импортируется в pandas, SQL, BI-инструменты
+
+### Кодировка
+
+Scrapy автоматически использует **UTF-8** кодировку, поэтому русские буквы отображаются корректно в:
+- Google Sheets (определяет автоматически)
+- LibreOffice Calc (определяет автоматически)
+- Excel (открывай через Data → From Text/CSV → UTF-8)
+
+### Примеры использования
+
+**Анализ данных с pandas:**
+```python
+import pandas as pd
+
+# Загрузить CSV
+df = pd.read_csv('lighting.csv')
+
+# Статистика по ценам
+print(df['price'].describe())
+
+# Топ-5 самых дорогих товаров
+top_5 = df.nlargest(5, 'price')
+print(top_5[['name', 'price']])
+
+# Средняя цена
+avg_price = df['price'].mean()
+print(f"Средняя цена: {avg_price:.0f} руб.")
+```
+
+**Импорт в SQLite:**
+```python
+import sqlite3
+import csv
+
+conn = sqlite3.connect('products.db')
+cursor = conn.cursor()
+
+# Создать таблицу
+cursor.execute('''
+    CREATE TABLE IF NOT EXISTS products (
+        name TEXT,
+        price INTEGER,
+        url TEXT
+    )
+''')
+
+# Импортировать CSV
+with open('lighting.csv', 'r', encoding='utf-8') as f:
+    reader = csv.DictReader(f)
+    for row in reader:
+        cursor.execute(
+            'INSERT INTO products VALUES (?, ?, ?)',
+            (row['name'], row['price'], row['url'])
+        )
+
+conn.commit()
+conn.close()
+```
 
 ## Структура проекта
 
